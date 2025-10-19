@@ -2,28 +2,32 @@ package view
 
 import (
 	"fmt"
-	"mygame/internal/config"
-	"mygame/internal/game/entities"
+	"mygame/internal/game/interfaces"
 	"strconv"
 )
 
-type View struct {
-	Field *config.Field
+type View struct{}
+
+func (v *View) RenderText(text string) {
+	fmt.Println(text)
 }
 
-func (v *View) Render(elems []string) *View {
+func (v *View) RenderScene(elems []string) {
 	for _, elem := range elems {
 		fmt.Printf("%s ", elem)
 	}
 	fmt.Println()
-	return v
 }
 
-func (v *View) Menu(elems []entities.Character) {
+func (v *View) RenderMenu(elems []interfaces.Character) {
 	fmt.Println()
 	conter := 1
 	for _, elem := range elems {
-		fmt.Println(elem.Pic + " - " + strconv.Itoa(elem.Id))
+		if elem.GetIsPlayer() {
+			continue
+		}
+		fmt.Println(strconv.Itoa(elem.GetId()) + " - " + elem.GetPic())
 		conter++
 	}
+	fmt.Println("-1" + " - " + "Никого")
 }

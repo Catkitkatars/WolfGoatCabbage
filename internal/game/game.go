@@ -1,117 +1,103 @@
 package game
 
 import (
+	"errors"
 	"fmt"
 	"mygame/internal/config"
 	"mygame/internal/game/entities"
+	"mygame/internal/game/interfaces"
 	"mygame/internal/game/view"
 )
 
-const modeSelectChar = 0
-const modeAfterSelectChar = 1
-
-var questionSelectChar = []string{"Кого перевозим?:"}
-var congratsWithWin = []string{"Поздравляем! Вы успешно перевезли всех!"}
-var gameOver = []string{"Игра окончена!"}
-var someOneEaten = []string{"Кто-то был съеден!"}
+const questionSelectChar = "Кого перевозим?:"
+const congratsWithWin = "Поздравляем! Вы успешно перевезли всех!"
+const gameOver = "Игра окончена!"
+const someOneEaten = "Кто-то был съеден!"
+const enterError = "Введено некорректное значение!"
 
 type Game struct {
 	Name   string
-	View   *view.View
 	Player *entities.Player
 	Chars  []entities.Character
-	Field  []string
+	Field  *entities.Field
+	view   *view.View
 }
 
 func InitGame(cfg *config.Config) *Game {
+	player, characters := entities.InitCharacters(cfg.Characters)
+	field := entities.InitBeaches(cfg)
+
+	chars := make([]interfaces.Character, 0, len(characters)+1)
+	chars = append(chars, player)
+	for i := range characters {
+		chars = append(chars, &characters[i])
+	}
+	field.AddCharacters(chars)
 	return &Game{
 		Name:   cfg.GameName,
-		Player: entities.InitPlayer(&cfg.Player),
-		Chars:  entities.InitCharacters(cfg.Characters),
-		Field:  entities.InitField(&cfg.Field),
+		Player: player,
+		Chars:  characters,
+		Field:  field,
 	}
 }
 
 func (g *Game) Run() {
-	var selection int
-	g.View.Render([]string{"Игра: " + g.Name})
+
+	g.view.RenderText("Игра: " + g.Name)
 
 	for {
-		notTransportedChars := g.getNotTransportedChars()
-		if len(notTransportedChars) == 0 {
-			g.View.Render(congratsWithWin)
+		if g.Field.IsSomeoneWasEaten() {
+			fmt.Println(someOneEaten)
 			break
 		}
-		g.View.Menu(notTransportedChars)
-		g.View.Render(questionSelectChar)
-		g.View.Render(g.makeScene(modeSelectChar))
-		fmt.Scan(&selection)
-		g.userSelectHandler(selection)
-		g.View.Render(g.makeScene(modeAfterSelectChar))
 
-		if g.isSomeoneEaten() {
-			g.View.Render(someOneEaten)
-			g.View.Render(gameOver)
+		if g.Field.IsGameOver() {
+			fmt.Println(congratsWithWin)
+			fmt.Println(gameOver)
+			break
+		}
+
+		beach, scene := g.Field.MakeScene()
+
+		g.view.RenderScene(scene)
+		g.view.RenderMenu(beach.Characters)
+		fmt.Println(questionSelectChar)
+
+		id, err := g.userEnterHandler(beach.Characters)
+		if err != nil {
+			fmt.Print(err)
+			fmt.Println()
+			continue
+		}
+
+		g.Field.Transfer(beach, id)
+	}
+}
+
+func (g *Game) userEnterHandler(chars []interfaces.Character) (int, error) {
+	var charId int
+	fmt.Scan(&charId)
+	isRealId := false
+	if charId == -1 {
+		return charId, nil
+	}
+	for i := range chars {
+		if chars[i] == nil || chars[i].GetIsPlayer() {
+			continue
+		}
+		if chars[i].GetId() == charId {
+			isRealId = true
 			break
 		}
 	}
+	if !isRealId {
+		return 0, errors.New(enterError)
+	}
+
+	return charId, nil
 }
 
-func (g *Game) isSomeoneEaten() bool {
-	for _, charA := range g.Chars {
-		for _, charB := range g.Chars {
-			if charA.Transported || charB.Transported || charA.Name == charB.Name {
-				continue
-			}
-			if charA.NumNum(charB.Name) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func (g *Game) userSelectHandler(selection int) {
-	for i := range g.Chars {
-		if i+1 == selection {
-			g.Chars[i].Transported = true
-		}
-	}
-}
-
-func (g *Game) makeScene(mode int) []string {
-	scene := make([]string, 0, 1+len(g.Field)+len(g.Chars))
-	if mode == modeSelectChar {
-		scene = append(scene, g.Player.Pic)
-	}
-
-	for _, char := range g.Chars {
-		if !char.Transported {
-			scene = append(scene, char.Pic)
-		}
-	}
-
-	scene = append(scene, g.Field...)
-
-	for _, char := range g.Chars {
-		if char.Transported {
-			scene = append(scene, char.Pic)
-		}
-	}
-
-	if mode == modeAfterSelectChar {
-		scene = append(scene, g.Player.Pic)
-	}
-
-	return scene
-}
-
-func (g *Game) getNotTransportedChars() []entities.Character {
-	var chars []entities.Character
-	for _, char := range g.Chars {
-		if !char.Transported {
-			chars = append(chars, char)
-		}
-	}
-	return chars
-}
+// Необходимо учитывать где сейчас пользователь, на правом берегу или на левом
+// В зависимости от этого, нужно определять, может ли кто-то, кого-то съесть
+// Пользователь может перевозить только тех персонажей, которые находятся на его берегу
+// Для этого нужно хранить состояние берегов и персонажей

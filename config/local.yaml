@@ -2,19 +2,24 @@ game-name: "Волк, Коза и Капуста"
 field:
   pic: "🌊"
   length: 8
-player:
-  name: "Игрок"
-  pic: "🚣"
 characters:
+  - id: 0 
+    name: "Игрок"
+    pic: "🚣"
+    eat-enemy: ""
+    is-player: true
   - id: 1
     name: "Волк"
     pic: "🐺"
     eat-enemy: "Коза"
+    is-player: false
   - id: 2
     name: "Коза"
     pic: "🐐"
     eat-enemy: "Капуста"
+    is-player: false
   - id: 3
     name: "Капуста"
     pic: "🥬"
     eat-enemy: ""
+    is-player: false

@@ -21,6 +21,7 @@ type Character struct {
 	Name     string `yaml:"name"`
 	Pic      string `yaml:"pic"`
 	EatEnemy string `yaml:"eat-enemy"`
+	IsPlayer bool   `yaml:"is-player"`
 }
 
 type Player struct {
