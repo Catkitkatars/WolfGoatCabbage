@@ -17,11 +17,10 @@ type Field struct {
 }
 
 type Character struct {
-	Id       int    `yaml:"id"`
-	Name     string `yaml:"name"`
-	Pic      string `yaml:"pic"`
-	EatEnemy string `yaml:"eat-enemy"`
-	IsPlayer bool   `yaml:"is-player"`
+	Id        int      `yaml:"id"`
+	Name      string   `yaml:"name"`
+	Pic       string   `yaml:"pic"`
+	EatEnemys []string `yaml:"eat-enemys"`
 }
 
 type Player struct {

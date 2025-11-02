@@ -5,53 +5,33 @@ import (
 )
 
 type Character struct {
-	Id       int
-	Name     string
-	Pic      string
-	EatEnemy string
-	IsPlayer bool
+	Name      string
+	Pic       string
+	EatEnemys []string
 }
 
 func InitCharacter(char *config.Character) *Character {
 	return &Character{
-		Id:       char.Id,
-		Name:     char.Name,
-		Pic:      char.Pic,
-		EatEnemy: char.EatEnemy,
-		IsPlayer: char.IsPlayer,
+		Name:      char.Name,
+		Pic:       char.Pic,
+		EatEnemys: char.EatEnemys,
 	}
 }
 
-func InitCharacters(chars []config.Character) (*Player, []Character) {
+func InitCharacters(chars []config.Character) []Character {
 	characters := make([]Character, 0, len(chars)-1)
-	var player Player
 
 	for i := range chars {
-		if chars[i].IsPlayer {
-			player = *InitPlayer(&chars[i])
-		} else {
-			characters = append(characters, *InitCharacter(&chars[i]))
-		}
+		characters = append(characters, *InitCharacter(&chars[i]))
 	}
-	return &player, characters
+	return characters
 }
 
 func (c *Character) Do(currentEnemy string) bool {
-	return c.EatEnemy == currentEnemy
-}
-
-func (c *Character) GetIsPlayer() bool {
-	return c.IsPlayer
-}
-
-func (c *Character) GetPic() string {
-	return c.Pic
-}
-
-func (c *Character) GetName() string {
-	return c.Name
-}
-
-func (c *Character) GetId() int {
-	return c.Id
+	for _, enemy := range c.EatEnemys {
+		if enemy == currentEnemy {
+			return true
+		}
+	}
+	return false
 }
